@@ -60,9 +60,9 @@ Backlog 課題ノートと非 Backlog の手動タスクノート（1タスク =
 
 ### GitHub Releases から手動インストール
 
-1. Releases ページから最新リリースの `manifest.json`, `main.js`, `styles.css` をダウンロードします。
-2. Vault の `.obsidian/plugins/obsidian-task-board/` フォルダに配置します。
-3. Obsidian の「設定」→「コミュニティプラグイン」を再読み込みし、**Task Board** を有効化します。
+1. Releases ページから最新リリースの `obsidian-task-board-<version>.zip` をダウンロードし、Vault の `.obsidian/plugins/` 配下に展開します（展開すると `obsidian-task-board/` フォルダ内に `manifest.json`・`main.js`・`styles.css` の 3 ファイルのみが配置されます）。
+   - 個別に `manifest.json`, `main.js`, `styles.css` をダウンロードして `.obsidian/plugins/obsidian-task-board/` に配置することもできます。
+2. Obsidian の「設定」→「コミュニティプラグイン」を再読み込みし、**Task Board** を有効化します。
 
 ### BRAT を利用する場合
 
