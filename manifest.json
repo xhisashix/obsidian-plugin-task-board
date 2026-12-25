@@ -1,7 +1,7 @@
 {
   "id": "obsidian-task-board",
   "name": "Task Board",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.4.0",
   "description": "Backlog課題ノートと手動タスクノートを一元管理するテーブル＆ガントチャートビュー",
   "author": "hiwamoto",
