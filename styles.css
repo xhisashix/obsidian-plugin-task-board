@@ -1002,6 +1002,12 @@
   flex-wrap: wrap;
 }
 
+.tb-folder-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .tb-field-label {
   font-size: 12px;
   font-weight: 500;

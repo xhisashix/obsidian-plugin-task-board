@@ -1,4 +1,4 @@
-import { normalizePath, type App, type TFile } from "obsidian";
+import { normalizePath, TFolder, type App, type TFile } from "obsidian";
 import {
   buildManualTaskMarkdown,
   parseTaskFromFrontmatter,
@@ -22,6 +22,19 @@ export function loadTasksFromVault(app: App, settings: TaskBoardSettings): TaskI
   return tasks;
 }
 
+export function listVaultFolders(app: App): string[] {
+  const seen = new Set<string>();
+  for (const file of app.vault.getAllLoadedFiles()) {
+    if (file instanceof TFolder) {
+      const normalized = file.path === "/" ? "" : normalizePath(file.path).replace(/^\/+|\/+$/g, "");
+      if (normalized) {
+        seen.add(normalized);
+      }
+    }
+  }
+  return Array.from(seen).sort((a, b) => a.localeCompare(b, "ja"));
+}
+
 async function ensureFolderExists(app: App, folderPath: string): Promise<void> {
   const normalized = normalizePath(folderPath).replace(/^\/+|\/+$/g, "");
   if (!normalized || normalized === ".") return;
@@ -39,10 +52,10 @@ async function ensureFolderExists(app: App, folderPath: string): Promise<void> {
 
 export async function createManualTaskNote(
   app: App,
-  settings: TaskBoardSettings,
+  _settings: TaskBoardSettings,
   input: CreateManualTaskInput
 ): Promise<TFile> {
-  const rawFolder = settings.manualTaskFolder.trim();
+  const rawFolder = input.folder.trim();
   const normalizedFolder = rawFolder ? normalizePath(rawFolder).replace(/^\/+|\/+$/g, "") : "";
   if (normalizedFolder && normalizedFolder !== ".") {
     await ensureFolderExists(app, normalizedFolder);

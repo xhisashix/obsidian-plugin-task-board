@@ -1,6 +1,10 @@
 import { Notice, Plugin, type WorkspaceLeaf } from "obsidian";
 import type { CreateManualTaskInput, TaskBoardSettings } from "./core/types";
-import { createManualTaskNote, loadTasksFromVault } from "./services/taskVaultService";
+import {
+  createManualTaskNote,
+  listVaultFolders,
+  loadTasksFromVault,
+} from "./services/taskVaultService";
 import { extractFilterOptions } from "./core/taskFilters";
 import { DEFAULT_SETTINGS, TaskBoardSettingTab } from "./settings";
 import { CreateTaskModal } from "./ui/createTaskModal";
@@ -110,6 +114,8 @@ export default class TaskBoardPlugin extends Plugin {
   }): void {
     const modal = new CreateTaskModal(this.app, {
       ...options,
+      defaultFolder: this.settings.manualTaskFolder,
+      existingFolders: listVaultFolders(this.app),
       onSubmit: async (input: CreateManualTaskInput) => {
         const file = await createManualTaskNote(this.app, this.settings, input);
         new Notice(`タスクノートを作成しました: ${file.name}`);

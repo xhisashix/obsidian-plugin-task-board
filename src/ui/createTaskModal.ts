@@ -3,6 +3,8 @@ import { parseCommaList } from "../core/taskParser";
 import type { CreateManualTaskInput } from "../core/types";
 
 export interface CreateTaskModalOptions {
+  defaultFolder: string;
+  existingFolders: string[];
   existingProjects: string[];
   existingAssignees: string[];
   existingCategories: string[];
@@ -43,6 +45,43 @@ export class CreateTaskModal extends Modal {
       type: "text",
       cls: "tb-input",
       attr: { placeholder: "例: 設計レビュー資料の作成", required: "true" },
+    });
+
+    // 保存先フォルダ（既存フォルダ選択＋自由入力）
+    const folderField = createField("保存先フォルダ");
+    const folderPicker = folderField.createDiv({ cls: "tb-folder-picker" });
+    const folderSelect = folderPicker.createEl("select", { cls: "tb-select" });
+    const defaultFolder = this.options.defaultFolder.trim().replace(/^\/+|\/+$/g, "");
+    const knownFolders = new Set<string>(this.options.existingFolders);
+
+    folderSelect.createEl("option", { text: "(Vault ルート)", attr: { value: "" } });
+    if (defaultFolder && !knownFolders.has(defaultFolder)) {
+      folderSelect.createEl("option", {
+        text: `${defaultFolder}（新規作成）`,
+        attr: { value: defaultFolder },
+      });
+    }
+    for (const folder of this.options.existingFolders) {
+      folderSelect.createEl("option", { text: folder, attr: { value: folder } });
+    }
+    folderSelect.value = defaultFolder;
+
+    const folderInput = folderPicker.createEl("input", {
+      type: "text",
+      cls: "tb-input",
+      value: defaultFolder,
+      attr: { placeholder: "空欄で Vault ルート（例: tasks / projects/sub）" },
+    });
+
+    folderSelect.addEventListener("change", () => {
+      folderInput.value = folderSelect.value;
+    });
+    folderInput.addEventListener("input", () => {
+      const normalized = folderInput.value.trim().replace(/^\/+|\/+$/g, "");
+      const hasOption = Array.from(folderSelect.options).some((opt) => opt.value === normalized);
+      if (hasOption) {
+        folderSelect.value = normalized;
+      }
     });
 
     // プロジェクト名（既存候補＋自由入力）
@@ -208,6 +247,7 @@ export class CreateTaskModal extends Modal {
 
       try {
         await this.options.onSubmit({
+          folder: folderInput.value.trim(),
           title,
           projectName: projectInput.value.trim() || "未分類",
           projectKey: projectKeyInput.value.trim(),

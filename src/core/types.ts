@@ -66,6 +66,7 @@ export interface HierarchyItem {
 }
 
 export interface CreateManualTaskInput {
+  folder: string;
   title: string;
   projectName: string;
   projectKey: string;

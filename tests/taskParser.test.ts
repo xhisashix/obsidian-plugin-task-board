@@ -154,6 +154,7 @@ describe("taskParser", () => {
 
     it("builds valid YAML frontmatter markdown for manual task", () => {
       const md = buildManualTaskMarkdown({
+        folder: "tasks",
         title: "設計レビュー",
         projectName: "社内改善",
         projectKey: "INTERNAL",
@@ -179,6 +180,7 @@ describe("taskParser", () => {
       expect(md).toContain("# 設計レビュー");
 
       const emptyMd = buildManualTaskMarkdown({
+        folder: "tasks",
         title: "カテゴリなし",
         projectName: "社内改善",
         projectKey: "",
