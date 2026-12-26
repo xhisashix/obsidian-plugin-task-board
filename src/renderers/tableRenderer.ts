@@ -115,8 +115,11 @@ export function renderTableView(
     const overdue = isTaskOverdue(task, todayISO, doneStatuses);
     const dueToday = isTaskDueToday(task, todayISO, doneStatuses);
 
-    const tr = tbody.createEl("tr", { cls: "tb-task-row" });
-    tr.addEventListener("click", () => callbacks.onOpenTask(task));
+    const tr = tbody.createEl("tr", {
+      cls: "tb-task-row",
+      attr: { "data-task-id": task.id },
+    });
+    tr.addEventListener("click", () => callbacks.onPreviewTask(task));
 
     // プロジェクト
     tr.createEl("td", {
@@ -135,7 +138,7 @@ export function renderTableView(
     // タイトル
     const titleTd = tr.createEl("td", { cls: "tb-td tb-td-title" });
     titleTd.addEventListener("mouseover", (event) => {
-      if (event.target instanceof HTMLElement && event.target.closest(".tb-preview-btn")) {
+      if (event.target instanceof HTMLElement && event.target.closest(".tb-open-note-btn")) {
         return;
       }
       callbacks.onHoverTask(task, event, titleTd);
@@ -154,15 +157,15 @@ export function renderTableView(
     } else if (dueToday) {
       titleTextWrap.createSpan({ text: "本日期限", cls: "tb-badge-due-today" });
     }
-    const previewBtn = titleInner.createEl("button", {
+    const openNoteBtn = titleInner.createEl("button", {
       type: "button",
-      text: "👁",
-      cls: "tb-preview-btn",
-      attr: { title: "クイックプレビュー", "aria-label": `${task.title} をプレビュー` },
+      text: "📄",
+      cls: "tb-open-note-btn",
+      attr: { title: "ノートを開く", "aria-label": `${task.title} を開く` },
     });
-    previewBtn.addEventListener("click", (event) => {
+    openNoteBtn.addEventListener("click", (event) => {
       event.stopPropagation();
-      callbacks.onPreviewTask(task);
+      callbacks.onOpenTask(task);
     });
 
     // ステータス

@@ -16,11 +16,13 @@ const FALLBACK_MAX_DRAWER_WIDTH = 1200;
 export interface TaskPreviewDrawerOptions {
   initialWidth: number;
   onWidthChange: (width: number) => void;
+  onStateChange?: (taskId: string | null) => void;
 }
 
 export class TaskPreviewDrawer {
   private readonly app: App;
   private readonly onWidthChange: (width: number) => void;
+  private readonly onStateChange?: (taskId: string | null) => void;
   private readonly layerEl: HTMLDivElement;
   private readonly drawerEl: HTMLDivElement;
   private readonly headerEl: HTMLDivElement;
@@ -37,15 +39,13 @@ export class TaskPreviewDrawer {
   constructor(app: App, mountParent: HTMLElement, options: TaskPreviewDrawerOptions) {
     this.app = app;
     this.onWidthChange = options.onWidthChange;
+    this.onStateChange = options.onStateChange;
     this.currentWidth =
       Number.isFinite(options.initialWidth) && options.initialWidth > 0
         ? options.initialWidth
         : DEFAULT_DRAWER_WIDTH;
 
     this.layerEl = mountParent.createDiv({ cls: "tb-preview-layer tb-hidden" });
-
-    const backdrop = this.layerEl.createDiv({ cls: "tb-preview-backdrop" });
-    backdrop.addEventListener("click", () => this.close());
 
     this.drawerEl = this.layerEl.createDiv({
       cls: "tb-preview-drawer",
@@ -94,6 +94,7 @@ export class TaskPreviewDrawer {
     this.currentTask = task;
     this.layerEl.removeClass("tb-hidden");
     this.applyWidth(this.currentWidth);
+    this.onStateChange?.(task.id);
 
     this.renderHeader(task);
     this.renderActions(task);
@@ -107,6 +108,7 @@ export class TaskPreviewDrawer {
     this.currentTask = null;
     this.disposeRenderComponent();
     this.layerEl.addClass("tb-hidden");
+    this.onStateChange?.(null);
   }
 
   private clampWidth(widthPx: number): number {

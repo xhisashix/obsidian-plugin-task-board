@@ -55,7 +55,7 @@ export function renderGanttView(
   // 左ペイン
   const leftPane = root.createDiv({ cls: "tb-gantt-left" });
   leftPane.createDiv({
-    text: "プロジェクト / タスク（クリックで開く）",
+    text: "プロジェクト / タスク（クリックでプレビュー / 📄 で開く）",
     cls: "tb-gantt-left-header",
   });
 
@@ -147,10 +147,13 @@ export function renderGanttView(
       const overdue = isTaskOverdue(task, todayISO, doneStatuses);
 
       // タスク行（左）
-      const leftRow = leftPane.createDiv({ cls: "tb-gantt-task-row" });
-      leftRow.addEventListener("click", () => callbacks.onOpenTask(task));
+      const leftRow = leftPane.createDiv({
+        cls: "tb-gantt-task-row",
+        attr: { "data-task-id": task.id },
+      });
+      leftRow.addEventListener("click", () => callbacks.onPreviewTask(task));
       leftRow.addEventListener("mouseover", (event) => {
-        if (event.target instanceof HTMLElement && event.target.closest(".tb-preview-btn")) {
+        if (event.target instanceof HTMLElement && event.target.closest(".tb-open-note-btn")) {
           return;
         }
         callbacks.onHoverTask(task, event, leftRow);
@@ -180,15 +183,15 @@ export function renderGanttView(
         attr: { title: `${task.title}${metaSuffix}` },
       });
 
-      const previewBtn = leftRow.createEl("button", {
+      const openNoteBtn = leftRow.createEl("button", {
         type: "button",
-        text: "👁",
-        cls: "tb-preview-btn tb-gantt-preview-btn",
-        attr: { title: "クイックプレビュー", "aria-label": `${task.title} をプレビュー` },
+        text: "📄",
+        cls: "tb-open-note-btn tb-gantt-open-btn",
+        attr: { title: "ノートを開く", "aria-label": `${task.title} を開く` },
       });
-      previewBtn.addEventListener("click", (event) => {
+      openNoteBtn.addEventListener("click", (event) => {
         event.stopPropagation();
-        callbacks.onPreviewTask(task);
+        callbacks.onOpenTask(task);
       });
 
       // タスク行（右）
@@ -216,7 +219,7 @@ export function renderGanttView(
           bar.style.left = `${geometry.leftPx}px`;
           bar.style.width = `${geometry.widthPx}px`;
           bar.createSpan({ text: task.status, cls: "tb-gantt-bar-label" });
-          bar.addEventListener("click", () => callbacks.onOpenTask(task));
+          bar.addEventListener("click", () => callbacks.onPreviewTask(task));
           bar.addEventListener("mouseover", (event) => {
             callbacks.onHoverTask(task, event, bar);
           });
@@ -235,7 +238,10 @@ export function renderGanttView(
               title: `${task.title} (${geometry.startDateISO} 〜 ${geometry.endDateISO})${metaSuffix}`,
             },
           });
-          indicator.addEventListener("click", () => callbacks.onOpenTask(task));
+          indicator.addEventListener("click", () => callbacks.onPreviewTask(task));
+          indicator.addEventListener("mouseover", (event) => {
+            callbacks.onHoverTask(task, event, indicator);
+          });
         }
       } else if (geometry.kind === "milestone") {
         if (geometry.visible) {
@@ -248,7 +254,7 @@ export function renderGanttView(
             },
           });
           marker.style.left = `${geometry.leftPx}px`;
-          marker.addEventListener("click", () => callbacks.onOpenTask(task));
+          marker.addEventListener("click", () => callbacks.onPreviewTask(task));
           marker.addEventListener("mouseover", (event) => {
             callbacks.onHoverTask(task, event, marker);
           });
@@ -265,7 +271,10 @@ export function renderGanttView(
                 : `◆ 期間外 (${geometry.dateISO}) →`,
             attr: { title: `${task.title} (${geometry.dateISO})${metaSuffix}` },
           });
-          indicator.addEventListener("click", () => callbacks.onOpenTask(task));
+          indicator.addEventListener("click", () => callbacks.onPreviewTask(task));
+          indicator.addEventListener("mouseover", (event) => {
+            callbacks.onHoverTask(task, event, indicator);
+          });
         }
       } else {
         rightRow.createSpan({

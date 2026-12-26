@@ -64,6 +64,7 @@ export class TaskBoardView extends ItemView {
   private rangeButtons: Map<GanttRangeDays, HTMLButtonElement> = new Map();
   private mainContainerEl!: HTMLDivElement;
   private subtitleEl!: HTMLParagraphElement;
+  private legendHintEl!: HTMLSpanElement;
   private previewDrawer!: TaskPreviewDrawer;
 
   private lastGanttScrollEl: HTMLElement | null = null;
@@ -438,14 +439,15 @@ export class TaskBoardView extends ItemView {
     msItem.createSpan({ text: "◆", cls: "tb-legend-milestone" });
     msItem.appendText("マイルストーン（開始/期限どちらかのみ）");
 
-    footer.createSpan({
-      text: "行・バーをクリックでノートを開く / 👁 でクイックプレビュー / Cmd(Ctrl)+ホバーでページプレビュー",
+    this.legendHintEl = footer.createSpan({
+      text: "行クリックでクイックプレビュー / 📄 でノートを開く / Cmd(Ctrl)+ホバーでページプレビュー",
       cls: "tb-legend-hint",
     });
 
     this.previewDrawer = new TaskPreviewDrawer(this.app, root, {
       initialWidth: this.host.settings.previewDrawerWidth,
       onWidthChange: (width: number) => this.host.savePreviewDrawerWidth(width),
+      onStateChange: () => this.syncPreviewHighlight(),
     });
   }
 
@@ -492,6 +494,11 @@ export class TaskBoardView extends ItemView {
     this.tableControlsEl.toggleClass("tb-hidden", !isTable);
     this.ganttControlsEl.toggleClass("tb-hidden", isTable);
     this.hideUndatedLabel.toggleClass("tb-hidden", isTable);
+    this.legendHintEl.setText(
+      isTable
+        ? "行クリックでクイックプレビュー / 📄 でノートを開く / Cmd(Ctrl)+ホバーでページプレビュー"
+        : "行・バー・◆クリックでクイックプレビュー / 📄 でノートを開く / Cmd(Ctrl)+ホバーでページプレビュー"
+    );
 
     for (const [days, btn] of this.rangeButtons.entries()) {
       btn.toggleClass("is-active", days === this.state.ganttRange);
@@ -520,8 +527,7 @@ export class TaskBoardView extends ItemView {
           this.renderBody();
         },
         onOpenTask: (task: TaskItem) => this.openTaskNote(task),
-        onPreviewTask: (task: TaskItem) =>
-          this.previewDrawer.open(task, todayISO, doneStatuses),
+        onPreviewTask: (task: TaskItem) => this.togglePreview(task, todayISO, doneStatuses),
         onHoverTask: (task: TaskItem, event: MouseEvent, targetEl: HTMLElement) =>
           this.triggerHoverPreview(task, event, targetEl),
       });
@@ -538,8 +544,7 @@ export class TaskBoardView extends ItemView {
             this.renderBody();
           },
           onOpenTask: (task: TaskItem) => this.openTaskNote(task),
-          onPreviewTask: (task: TaskItem) =>
-            this.previewDrawer.open(task, todayISO, doneStatuses),
+          onPreviewTask: (task: TaskItem) => this.togglePreview(task, todayISO, doneStatuses),
           onHoverTask: (task: TaskItem, event: MouseEvent, targetEl: HTMLElement) =>
             this.triggerHoverPreview(task, event, targetEl),
         }
@@ -547,6 +552,16 @@ export class TaskBoardView extends ItemView {
       this.lastGanttScrollEl = result.scrollContainer;
       this.lastTodayLeftPx = result.todayLeftPx;
     }
+
+    this.syncPreviewHighlight();
+  }
+
+  private syncPreviewHighlight(): void {
+    const activeId = this.previewDrawer?.getCurrentTaskId() ?? null;
+    const rows = this.mainContainerEl.querySelectorAll<HTMLElement>("[data-task-id]");
+    rows.forEach((row) => {
+      row.toggleClass("is-previewing", activeId !== null && row.dataset.taskId === activeId);
+    });
   }
 
   private renderSummary(tasks: TaskItem[], todayISO: string, doneStatuses: string[]): void {
@@ -584,6 +599,14 @@ export class TaskBoardView extends ItemView {
         behavior: smooth ? "smooth" : "auto",
       });
     });
+  }
+
+  private togglePreview(task: TaskItem, todayISO: string, doneStatuses: string[]): void {
+    if (this.previewDrawer.isOpen() && this.previewDrawer.getCurrentTaskId() === task.id) {
+      this.previewDrawer.close();
+      return;
+    }
+    this.previewDrawer.open(task, todayISO, doneStatuses);
   }
 
   private openTaskNote(task: TaskItem): void {

@@ -520,6 +520,12 @@
   background-color: var(--background-modifier-hover);
 }
 
+.tb-task-row.is-previewing,
+.tb-gantt-task-row.is-previewing {
+  background-color: var(--background-modifier-hover);
+  box-shadow: inset 3px 0 0 var(--interactive-accent);
+}
+
 .tb-td {
   padding: 10px 12px;
   border-top: 1px solid var(--background-modifier-border);
@@ -683,6 +689,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1 1 auto;
+  min-width: 0;
 }
 
 .tb-gantt-scroll {
@@ -1037,7 +1044,7 @@
   min-width: 0;
 }
 
-.tb-preview-btn {
+.tb-open-note-btn {
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);
@@ -1047,25 +1054,25 @@
   border-radius: 4px;
   cursor: pointer;
   flex-shrink: 0;
-  opacity: 0.45;
+  opacity: 0.65;
   box-shadow: none;
   transition: opacity 0.12s ease, background-color 0.12s ease;
 }
 
-.tb-task-row:hover .tb-preview-btn,
-.tb-gantt-task-row:hover .tb-preview-btn,
-.tb-preview-btn:focus-visible {
+.tb-task-row:hover .tb-open-note-btn,
+.tb-gantt-task-row:hover .tb-open-note-btn,
+.tb-open-note-btn:focus-visible {
   opacity: 1;
 }
 
-.tb-preview-btn:hover {
+.tb-open-note-btn:hover {
   background-color: var(--background-secondary);
   border-color: var(--background-modifier-border);
   color: var(--text-normal);
   opacity: 1;
 }
 
-.tb-gantt-preview-btn {
+.tb-gantt-open-btn {
   margin-left: auto;
 }
 
@@ -1075,17 +1082,13 @@
   z-index: 20;
   display: flex;
   justify-content: flex-end;
+  pointer-events: none;
 }
 
 .tb-preview-layer.is-resizing {
   user-select: none;
   cursor: ew-resize;
-}
-
-.tb-preview-backdrop {
-  position: absolute;
-  inset: 0;
-  background-color: var(--background-modifier-cover);
+  pointer-events: auto;
 }
 
 .tb-preview-drawer {
@@ -1101,6 +1104,7 @@
   display: flex;
   flex-direction: column;
   overflow: visible;
+  pointer-events: auto;
 }
 
 .tb-preview-resize-handle {
