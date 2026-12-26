@@ -1,4 +1,4 @@
-import { ItemView, type WorkspaceLeaf } from "obsidian";
+import { ItemView, Notice, type WorkspaceLeaf } from "obsidian";
 import { getTodayISO, isTaskOverdue } from "../core/ganttMath";
 import { extractFilterOptions, filterTasks } from "../core/taskFilters";
 import { parseCommaList } from "../core/taskParser";
@@ -12,8 +12,15 @@ import type {
 } from "../core/types";
 import { renderGanttView } from "../renderers/ganttRenderer";
 import { renderTableView } from "../renderers/tableRenderer";
-import { loadTasksFromVault } from "../services/taskVaultService";
+import { loadTasksFromVault, loadTasksFromVaultFresh } from "../services/taskVaultService";
 import { TaskPreviewDrawer } from "../ui/taskPreviewDrawer";
+
+function formatTimeHMS(now: Date = new Date()): string {
+  const h = String(now.getHours()).padStart(2, "0");
+  const m = String(now.getMinutes()).padStart(2, "0");
+  const s = String(now.getSeconds()).padStart(2, "0");
+  return `${h}:${m}:${s}`;
+}
 
 export const VIEW_TYPE_TASK_BOARD = "task-board-view";
 
@@ -36,6 +43,9 @@ export class TaskBoardView extends ItemView {
   // 静的シェル要素参照（検索 input のフォーカス維持のため再生成しない）
   private tabTableBtn!: HTMLButtonElement;
   private tabGanttBtn!: HTMLButtonElement;
+  private refreshBtn!: HTMLButtonElement;
+  private isRefreshing = false;
+  private lastUpdatedText = "";
   private projectSelect!: HTMLSelectElement;
   private statusSelect!: HTMLSelectElement;
   private assigneeSelect!: HTMLSelectElement;
@@ -113,6 +123,36 @@ export class TaskBoardView extends ItemView {
 
   refreshData(): void {
     this.allTasks = loadTasksFromVault(this.app, this.host.settings);
+    this.lastUpdatedText = formatTimeHMS();
+    this.applyRefreshedTasks();
+  }
+
+  async forceRefresh(): Promise<void> {
+    if (this.isRefreshing) return;
+    this.isRefreshing = true;
+    if (this.refreshBtn) {
+      this.refreshBtn.disabled = true;
+      this.refreshBtn.setText("🔄 更新中...");
+    }
+
+    try {
+      this.allTasks = await loadTasksFromVaultFresh(this.app, this.host.settings);
+      this.lastUpdatedText = formatTimeHMS();
+      this.applyRefreshedTasks();
+      new Notice(`Task Board を更新しました（${this.allTasks.length}件）`);
+    } catch (error) {
+      console.error("Task Board: failed to refresh tasks", error);
+      new Notice("Task Board の更新に失敗しました。");
+    } finally {
+      this.isRefreshing = false;
+      if (this.refreshBtn) {
+        this.refreshBtn.disabled = false;
+        this.refreshBtn.setText("🔄 更新");
+      }
+    }
+  }
+
+  private applyRefreshedTasks(): void {
     this.updateFilterDropdowns();
     this.renderBody();
 
@@ -205,12 +245,14 @@ export class TaskBoardView extends ItemView {
       });
     });
 
-    const refreshBtn = headerActions.createEl("button", {
+    this.refreshBtn = headerActions.createEl("button", {
       type: "button",
       text: "🔄 更新",
       cls: "tb-btn",
     });
-    refreshBtn.addEventListener("click", () => this.refreshData());
+    this.refreshBtn.addEventListener("click", () => {
+      void this.forceRefresh();
+    });
 
     // フィルタバー
     const filterCard = inner.createDiv({ cls: "tb-filter-card" });
@@ -438,7 +480,10 @@ export class TaskBoardView extends ItemView {
 
   private renderBody(): void {
     const todayISO = getTodayISO();
-    this.subtitleEl.setText(`基準日: ${todayISO}（Backlog・手動タスク統合ビュー）`);
+    const updatedSuffix = this.lastUpdatedText ? ` / 最終更新: ${this.lastUpdatedText}` : "";
+    this.subtitleEl.setText(
+      `基準日: ${todayISO}（Backlog・手動タスク統合ビュー${updatedSuffix}）`
+    );
 
     const isTable = this.state.view === "table";
     this.tabTableBtn.toggleClass("is-active", isTable);

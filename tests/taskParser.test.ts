@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildManualTaskMarkdown,
+  extractFrontmatterYaml,
   isPathExcluded,
   normalizeDateString,
   parseTaskFromFrontmatter,
@@ -197,6 +198,21 @@ describe("taskParser", () => {
 
       expect(emptyMd).toContain("categories: []");
       expect(emptyMd).toContain("milestones: []");
+    });
+  });
+
+  describe("extractFrontmatterYaml", () => {
+    it("extracts YAML body for standard and CRLF frontmatter", () => {
+      expect(extractFrontmatterYaml("---\ntitle: Test\nstatus: 未対応\n---\n\nBody")).toBe(
+        "title: Test\nstatus: 未対応"
+      );
+      expect(extractFrontmatterYaml("---\r\ntitle: Test\r\n---\r\nBody")).toBe("title: Test");
+    });
+
+    it("returns null when frontmatter is missing or empty", () => {
+      expect(extractFrontmatterYaml("# Plain note")).toBeNull();
+      expect(extractFrontmatterYaml("---\n---\nBody")).toBeNull();
+      expect(extractFrontmatterYaml("---\n   \n---\nBody")).toBeNull();
     });
   });
 

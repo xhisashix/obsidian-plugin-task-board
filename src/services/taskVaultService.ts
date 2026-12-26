@@ -1,6 +1,9 @@
-import { normalizePath, TFolder, type App, type TFile } from "obsidian";
+import { normalizePath, parseYaml, TFolder, type App, type TFile } from "obsidian";
 import {
   buildManualTaskMarkdown,
+  extractFrontmatterYaml,
+  isPathExcluded,
+  parseCommaList,
   parseTaskFromFrontmatter,
   sanitizeFilename,
 } from "../core/taskParser";
@@ -13,6 +16,43 @@ export function loadTasksFromVault(app: App, settings: TaskBoardSettings): TaskI
   for (const file of files) {
     const cache = app.metadataCache.getFileCache(file);
     const frontmatter = cache?.frontmatter as Record<string, unknown> | undefined;
+    const item = parseTaskFromFrontmatter(file.path, file.basename, frontmatter, settings);
+    if (item) {
+      tasks.push(item);
+    }
+  }
+
+  return tasks;
+}
+
+export async function loadTasksFromVaultFresh(
+  app: App,
+  settings: TaskBoardSettings
+): Promise<TaskItem[]> {
+  const files = app.vault.getMarkdownFiles();
+  const excludeList = parseCommaList(settings.excludePaths);
+  const candidateFiles = files.filter(
+    (file) => !isPathExcluded(file.path, settings.targetFolder, excludeList)
+  );
+
+  const tasks: TaskItem[] = [];
+  for (const file of candidateFiles) {
+    let frontmatter: Record<string, unknown> | undefined;
+    try {
+      const content = await app.vault.read(file);
+      const yaml = extractFrontmatterYaml(content);
+      if (yaml === null) {
+        continue;
+      }
+      const parsed = parseYaml(yaml) as unknown;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        frontmatter = parsed as Record<string, unknown>;
+      }
+    } catch {
+      const cache = app.metadataCache.getFileCache(file);
+      frontmatter = cache?.frontmatter as Record<string, unknown> | undefined;
+    }
+
     const item = parseTaskFromFrontmatter(file.path, file.basename, frontmatter, settings);
     if (item) {
       tasks.push(item);

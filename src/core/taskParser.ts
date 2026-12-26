@@ -272,6 +272,15 @@ export function buildManualTaskMarkdown(input: CreateManualTaskInput): string {
   return lines.join("\n");
 }
 
+export function extractFrontmatterYaml(markdown: string): string | null {
+  const match = markdown.match(/^---\r?\n(?:([\s\S]*?)\r?\n)?---(?:\r?\n|$)/);
+  if (!match) {
+    return null;
+  }
+  const yaml = (match[1] ?? "").trim();
+  return yaml.length > 0 ? yaml : null;
+}
+
 export function stripFrontmatter(markdown: string): string {
   const match = markdown.match(/^---\r?\n(?:[\s\S]*?\r?\n)?---(?:\r?\n|$)/);
   if (!match) {
