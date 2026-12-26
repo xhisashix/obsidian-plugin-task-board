@@ -1,6 +1,7 @@
 import { Modal, Notice, type App } from "obsidian";
 import { parseCommaList } from "../core/taskParser";
 import type { CreateManualTaskInput } from "../core/types";
+import { FolderSuggest } from "./folderSuggest";
 
 export interface CreateTaskModalOptions {
   defaultFolder: string;
@@ -14,6 +15,7 @@ export interface CreateTaskModalOptions {
 
 export class CreateTaskModal extends Modal {
   private readonly options: CreateTaskModalOptions;
+  private folderSuggest: FolderSuggest | null = null;
 
   constructor(app: App, options: CreateTaskModalOptions) {
     super(app);
@@ -47,41 +49,40 @@ export class CreateTaskModal extends Modal {
       attr: { placeholder: "例: 設計レビュー資料の作成", required: "true" },
     });
 
-    // 保存先フォルダ（既存フォルダ選択＋自由入力）
+    // 保存先フォルダ（サジェスト付き入力＋新規パス自由入力）
     const folderField = createField("保存先フォルダ");
     const folderPicker = folderField.createDiv({ cls: "tb-folder-picker" });
-    const folderSelect = folderPicker.createEl("select", { cls: "tb-select" });
     const defaultFolder = this.options.defaultFolder.trim().replace(/^\/+|\/+$/g, "");
-    const knownFolders = new Set<string>(this.options.existingFolders);
-
-    folderSelect.createEl("option", { text: "(Vault ルート)", attr: { value: "" } });
-    if (defaultFolder && !knownFolders.has(defaultFolder)) {
-      folderSelect.createEl("option", {
-        text: `${defaultFolder}（新規作成）`,
-        attr: { value: defaultFolder },
-      });
-    }
-    for (const folder of this.options.existingFolders) {
-      folderSelect.createEl("option", { text: folder, attr: { value: folder } });
-    }
-    folderSelect.value = defaultFolder;
 
     const folderInput = folderPicker.createEl("input", {
       type: "text",
-      cls: "tb-input",
+      cls: "tb-input tb-folder-input",
       value: defaultFolder,
-      attr: { placeholder: "空欄で Vault ルート（例: tasks / projects/sub）" },
+      attr: {
+        placeholder: "入力して候補を絞り込み（空欄で Vault ルート）",
+        autocomplete: "off",
+      },
     });
+    this.folderSuggest = new FolderSuggest(
+      this.app,
+      folderInput,
+      this.options.existingFolders,
+      defaultFolder
+    );
 
-    folderSelect.addEventListener("change", () => {
-      folderInput.value = folderSelect.value;
+    const clearFolderBtn = folderPicker.createEl("button", {
+      type: "button",
+      text: "×",
+      cls: "tb-btn tb-btn-icon tb-folder-clear-btn",
+      attr: {
+        title: "クリアして全フォルダ候補を表示",
+        "aria-label": "保存先フォルダをクリア",
+      },
     });
-    folderInput.addEventListener("input", () => {
-      const normalized = folderInput.value.trim().replace(/^\/+|\/+$/g, "");
-      const hasOption = Array.from(folderSelect.options).some((opt) => opt.value === normalized);
-      if (hasOption) {
-        folderSelect.value = normalized;
-      }
+    clearFolderBtn.addEventListener("click", () => {
+      folderInput.value = "";
+      folderInput.focus();
+      folderInput.dispatchEvent(new Event("input", { bubbles: true }));
     });
 
     // プロジェクト名（既存候補＋自由入力）
@@ -274,6 +275,8 @@ export class CreateTaskModal extends Modal {
   }
 
   onClose(): void {
+    this.folderSuggest?.close();
+    this.folderSuggest = null;
     this.contentEl.empty();
   }
 }

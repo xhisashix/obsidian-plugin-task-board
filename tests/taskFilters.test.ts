@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   extractFilterOptions,
+  filterFolderSuggestions,
   filterTasks,
   groupTasksByProject,
   orderWithHierarchy,
@@ -192,6 +193,30 @@ describe("taskFilters", () => {
       expect(options.assignees).toContain("佐藤");
       expect(options.categories).toEqual(["API", "フロントエンド", "認証"]);
       expect(options.milestones).toEqual(["v1.0", "β版"]);
+    });
+  });
+
+  describe("filterFolderSuggestions", () => {
+    const folders = ["archive/old-app", "projects/app", "app-docs", "tasks", "notes/my-app"];
+
+    it("returns Vault root followed by folders for empty query", () => {
+      expect(filterFolderSuggestions(folders, "")).toEqual(["", ...folders]);
+      expect(filterFolderSuggestions(folders, "   ")).toEqual(["", ...folders]);
+    });
+
+    it("prioritizes prefix, then segment prefix, then partial match case-insensitively", () => {
+      expect(filterFolderSuggestions(folders, "APP")).toEqual([
+        "app-docs",
+        "projects/app",
+        "archive/old-app",
+        "notes/my-app",
+      ]);
+    });
+
+    it("includes Vault root when matching root keywords", () => {
+      expect(filterFolderSuggestions(folders, "ルート")).toEqual([""]);
+      expect(filterFolderSuggestions(folders, "vault")).toEqual([""]);
+      expect(filterFolderSuggestions(folders, "/")).toEqual(["", ...folders]);
     });
   });
 });

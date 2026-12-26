@@ -259,3 +259,46 @@ export function extractFilterOptions(tasks: TaskItem[]): FilterOptions {
     milestones: Array.from(milestones).sort(compare),
   };
 }
+
+export function filterFolderSuggestions(
+  folders: string[],
+  query: string,
+  limit = 50
+): string[] {
+  const uniqueFolders = Array.from(
+    new Set(folders.map((folder) => folder.trim().replace(/^\/+|\/+$/g, "")).filter(Boolean))
+  );
+  const q = query.trim().replace(/^\/+/, "").toLowerCase();
+
+  if (q.length === 0) {
+    return ["", ...uniqueFolders].slice(0, limit);
+  }
+
+  const prefixMatches: string[] = [];
+  const segmentMatches: string[] = [];
+  const partialMatches: string[] = [];
+
+  for (const folder of uniqueFolders) {
+    const lower = folder.toLowerCase();
+    if (lower.startsWith(q)) {
+      prefixMatches.push(folder);
+    } else if (lower.includes(`/${q}`)) {
+      segmentMatches.push(folder);
+    } else if (lower.includes(q)) {
+      partialMatches.push(folder);
+    }
+  }
+
+  const results: string[] = [];
+  if (
+    "vault ルート".includes(q) ||
+    "ルート".includes(q) ||
+    q === "root" ||
+    query.trim() === "/"
+  ) {
+    results.push("");
+  }
+
+  results.push(...prefixMatches, ...segmentMatches, ...partialMatches);
+  return results.slice(0, limit);
+}

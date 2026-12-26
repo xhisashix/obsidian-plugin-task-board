@@ -1011,8 +1011,30 @@
 
 .tb-folder-picker {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 6px;
+}
+
+.tb-folder-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tb-folder-clear-btn {
+  flex-shrink: 0;
+  padding: 5px 8px;
+  line-height: 1;
+}
+
+.tb-suggest-root {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.tb-suggest-new {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
 }
 
 .tb-field-label {
