@@ -229,6 +229,15 @@ export class CreateTaskModal extends Modal {
       type: "submit",
       text: "作成する",
       cls: "tb-btn tb-btn-primary",
+      attr: { title: "Cmd+Enter / Ctrl+Enter でも作成できます" },
+    });
+
+    form.addEventListener("keydown", (event: KeyboardEvent) => {
+      if (event.isComposing) return;
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
     });
 
     let submitting = false;
